@@ -1,11 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>protobuf-net</AssemblyName>
-    <Title>protobuf-net</Title>
-    <Description>Provides simple access to fast and efficient "Protocol Buffers" serialization from .NET applications</Description>
+    <PackageId>Hantera.protobuf-net</PackageId>
+    <Title>protobuf-net, modified by Hantera</Title>
+    <Description>protobuf-net with changes by Hantera, see HANTERA.md in the repository. Replaces the protobuf-net package and uses the official protobuf-net.Core.</Description>
+    <PackageProjectUrl>https://github.com/hantera-io/protobuf-net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/hantera-io/protobuf-net</RepositoryUrl>
+    <PackageReleaseNotes />
+    <!-- the logo may not be used in derived works -->
+    <PackageIcon />
     <TargetFrameworks>net462;netstandard2.0;netstandard2.1;net8.0</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Configurations>Debug;Release</Configurations>
   </PropertyGroup>
 
@@ -19,17 +25,17 @@
     <PackageReference Include="System.Reflection.Emit.Lightweight" />
   </ItemGroup>
   <ItemGroup>
-    <!-- PrivateAssets="none": the build-time tooling ships inside protobuf-net.Core (see there), and
-         NuGet's default dependency edge excludes Build,Analyzers - which would stop the tooling
-         reaching anyone who references protobuf-net without an explicit protobuf-net.Core ref.
-         Opening this edge is what makes the tooling flow transitively. -->
-    <ProjectReference Include="..\protobuf-net.Core\protobuf-net.Core.csproj" PrivateAssets="none" />
+    <!-- the official package, as nothing in protobuf-net.Core is changed -->
+    <PackageReference Include="protobuf-net.Core" VersionOverride="3.4.68" />
   </ItemGroup>
 
   <ItemGroup>
 	  <None Include="Meta\MetaType.Nullability.cs">
 		  <DependentUpon>Meta\MetaType.cs</DependentUpon>
 	  </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="../../protobuf-net.png" />
   </ItemGroup>
   <ItemGroup Label="public API tracking">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
@@ -55,6 +61,5 @@
   </ItemGroup>
   <PropertyGroup Label="package validation">
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>$(ProtoBufPackageBaseline)</PackageValidationBaselineVersion>
   </PropertyGroup>
 </Project>

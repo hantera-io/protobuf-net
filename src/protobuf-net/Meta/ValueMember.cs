@@ -543,6 +543,7 @@ namespace ProtoBuf.Meta
                     {
                         ser = new UriDecorator(ser);
                     }
+                    // Changed by Hantera, see HANTERA.md
                     if (getSpecified is null && !IsRequired && GetStructShouldSerialize(MemberType) is { } shouldSerialize)
                     {   // a struct is never null, so without this it would always be written, if only as an empty message;
                         // note: "ShouldSerialize*" / "*Specified" on the declaring type, and "IsRequired", take precedence
