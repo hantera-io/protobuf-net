@@ -262,7 +262,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
             ProtoMapPlan map = default, bool usesAccessor = false, int compatibilityLevel = 200,
             int declaredCompatibilityLevel = 200,
             bool isReadOnly = false, string? subSerializer = null, bool subSerializerIsScalar = false, bool subSerializerDynamic = false,
-            string? writeCondition = null, string? specifiedMember = null,
+            string? writeCondition = null, string? specifiedMember = null, bool structShouldSerialize = false,
             string? accessorField = null,
             ProtoDataFormat mapKeyFormat = ProtoDataFormat.Default,
             ProtoDataFormat mapValueFormat = ProtoDataFormat.Default,
@@ -276,6 +276,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
             AccessorField = accessorField;
             WriteCondition = writeCondition;
             SpecifiedMember = specifiedMember;
+            StructShouldSerialize = structShouldSerialize;
             SubSerializer = subSerializer;
             SubSerializerIsScalar = subSerializerIsScalar;
             SubSerializerDynamic = subSerializerDynamic;
@@ -471,6 +472,12 @@ namespace ProtoBuf.BuildTools.Internal.Aot
         public string? SpecifiedMember { get; }
 
         /// <summary>
+        /// The member's type is a struct with a <c>ShouldSerialize()</c> method, which decides whether
+        /// to write this member. Never set together with <see cref="WriteCondition"/>, which wins.
+        /// </summary>
+        public bool StructShouldSerialize { get; }
+
+        /// <summary>
         /// The resolved compatibility level (200, 240 or 300), already through the
         /// <c>DataFormat.WellKnown</c> promotion. Only the BCL kinds consult it.
         /// </summary>
@@ -556,6 +563,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
                 && MapKeyFormat == other.MapKeyFormat && MapValueFormat == other.MapValueFormat
                 && DisableMap == other.DisableMap
                 && WriteCondition == other.WriteCondition && SpecifiedMember == other.SpecifiedMember
+                && StructShouldSerialize == other.StructShouldSerialize
                 && SchemaName == other.SchemaName;
 
         public override bool Equals(object? obj) => obj is ProtoMemberPlan other && Equals(other);

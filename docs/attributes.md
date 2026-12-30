@@ -163,7 +163,10 @@ A member holding its default value (`0`, `false`, `null`, etc) is not written. B
 
 - a method `bool ShouldSerialize{Name}()` decides whether `{Name}` is written;
 - a property `bool {Name}Specified` decides whether `{Name}` is written - even when it is the default value. Mark it
-  `[XmlIgnore]` (or similar) so that it isn't itself picked up as a member by other serializers.
+  `[XmlIgnore]` (or similar) so that it isn't itself picked up as a member by other serializers;
+- a struct with a method `bool ShouldSerialize()` decides whether members that hold it are written. A struct is
+  never `null`, so without this it is always written, if only as an empty message. The conventions above, and
+  `IsRequired`, take precedence, and it does not apply to structs in a collection.
 
 `Nullable<T>` members are written when they have a value - including a value of zero. For more on null and empty,
 see [Handling `null` values/collections](https://docs.protobuf-net.dev/nullwrappers).

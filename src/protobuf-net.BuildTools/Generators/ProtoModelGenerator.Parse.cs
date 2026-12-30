@@ -1310,6 +1310,10 @@ namespace ProtoBuf.BuildTools.Generators
                     }
                 }
 
+                var structShouldSerialize = writeCondition is null && !isRequired
+                    && shape.Map.Factory is null && shape.Repeated.Factory is null
+                    && HasStructShouldSerialize(memberType);
+
                 if (shape.Map.Factory is not null)
                 {
                     // a map can reach a contract through its key *and* its value
@@ -1330,7 +1334,7 @@ namespace ProtoBuf.BuildTools.Generators
                     members.Add(new ProtoMemberPlan(fieldNumber.Value, symbol.Name, kind,
                         declaredTypeName: declaredTypeName, map: mapPlan,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, structShouldSerialize: structShouldSerialize, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
                 else if (kind == ProtoMemberKind.Message)
                 {
@@ -1378,7 +1382,7 @@ namespace ProtoBuf.BuildTools.Generators
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember,
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, structShouldSerialize: structShouldSerialize,
                         accessorField: accessorField, accessorReads: accessorReads, subSerializer: subSerializer, subSerializerIsScalar: subScalar, subSerializerDynamic: subDynamic, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
                 else
@@ -1394,7 +1398,7 @@ namespace ProtoBuf.BuildTools.Generators
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, structShouldSerialize: structShouldSerialize, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
             }
 
@@ -1949,6 +1953,16 @@ namespace ProtoBuf.BuildTools.Generators
             }
             return fallback;
         }
+
+        /// <summary>
+        /// Is this a struct with a <c>bool ShouldSerialize()</c> method, with which it decides whether
+        /// members that hold it are written? See <c>ValueMember.GetStructShouldSerialize</c>.
+        /// </summary>
+        private static bool HasStructShouldSerialize(ITypeSymbol type)
+            => type.IsValueType && type.GetMembers("ShouldSerialize").Any(static symbol =>
+                symbol is IMethodSymbol { IsStatic: false, IsGenericMethod: false, Parameters.Length: 0 } method
+                && method.DeclaredAccessibility == Accessibility.Public
+                && method.ReturnType.SpecialType == SpecialType.System_Boolean);
 
         private static string AttributeName(AttributeData attribute)
         {

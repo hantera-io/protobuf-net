@@ -543,6 +543,11 @@ namespace ProtoBuf.Meta
                     {
                         ser = new UriDecorator(ser);
                     }
+                    if (getSpecified is null && !IsRequired && GetStructShouldSerialize(MemberType) is { } shouldSerialize)
+                    {   // a struct is never null, so without this it would always be written, if only as an empty message;
+                        // note: "ShouldSerialize*" / "*Specified" on the declaring type, and "IsRequired", take precedence
+                        ser = new MemberSpecifiedDecorator(shouldSerialize, null, ser);
+                    }
                 }
                 if (member is not null)
                 {
@@ -570,6 +575,16 @@ namespace ProtoBuf.Meta
             {
                 model.ReleaseLock(opaqueToken);
             }
+        }
+
+        /// <summary>
+        /// Finds the <c>bool ShouldSerialize()</c> method with which a struct decides whether a member that holds it is written
+        /// </summary>
+        private static MethodInfo GetStructShouldSerialize(Type type)
+        {
+            if (!type.IsValueType) return null;
+            var method = Helpers.GetInstanceMethod(type, "ShouldSerialize", Type.EmptyTypes);
+            return method is not null && method.IsPublic && method.ReturnType == typeof(bool) ? method : null;
         }
 
         private static WireType GetIntWireType(DataFormat format, int width)

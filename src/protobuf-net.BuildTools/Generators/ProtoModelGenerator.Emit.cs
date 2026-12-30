@@ -639,10 +639,10 @@ namespace ProtoBuf.BuildTools.Generators
             {
                 // a conditional member wraps its whole write, and *replaces* the trivial-value guard
                 // rather than adding to it - see WriteGuardSuppressed
-                var condition = member.WriteCondition;
+                var condition = WriteCondition(contract, member, instance);
                 if (condition is not null)
                 {
-                    Line(sb, baseIndent, $"if ({instance}.{condition})");
+                    Line(sb, baseIndent, $"if ({condition})");
                     Line(sb, baseIndent, "{");
                 }
                 var indent = condition is null ? baseIndent : baseIndent + 1;
@@ -1351,6 +1351,15 @@ namespace ProtoBuf.BuildTools.Generators
             => member.AccessorReads
                 ? $"{AccessorName(contract, member)}({(contract.IsValueType ? "ref " : "")}{instance})"
                 : $"{instance}.{Escape(member.Name)}";
+
+        /// <summary>
+        /// The test that decides whether a member is written, if it is conditional: the convention on
+        /// the declaring type, or else the <c>ShouldSerialize()</c> of a struct member itself.
+        /// </summary>
+        private static string? WriteCondition(ProtoContractPlan contract, ProtoMemberPlan member, string instance)
+            => member.WriteCondition is not null ? $"{instance}.{member.WriteCondition}"
+                : member.StructShouldSerialize ? $"{MemberAccess(contract, member, instance)}.ShouldSerialize()"
+                : null;
 
         /// <summary>
         /// A member name as it has to appear in generated C#.

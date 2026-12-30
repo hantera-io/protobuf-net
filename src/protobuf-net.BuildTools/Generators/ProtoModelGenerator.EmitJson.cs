@@ -124,10 +124,10 @@ namespace ProtoBuf.BuildTools.Generators
                 // an explicit-presence member - Specified, ShouldSerialize, or a Nullable<T> - is
                 // written whenever it is present, default value included; that is what presence
                 // means, and protojson agrees with the binary path here
-                var condition = member.WriteCondition;
+                var condition = WriteCondition(contract, member, "value");
                 if (condition is not null)
                 {
-                    Line(sb, indent + 1, $"if (value.{condition})");
+                    Line(sb, indent + 1, $"if ({condition})");
                     Line(sb, indent + 1, "{");
                 }
                 var body = condition is null ? indent + 1 : indent + 2;
