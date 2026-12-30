@@ -1,0 +1,4 @@
+
+ProtoBuf.ProtoShouldSerializeAttribute
+ProtoBuf.ProtoShouldSerializeAttribute.MemberName.get -> string
+ProtoBuf.ProtoShouldSerializeAttribute.ProtoShouldSerializeAttribute(string memberName) -> void

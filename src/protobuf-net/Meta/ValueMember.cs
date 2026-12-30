@@ -544,9 +544,8 @@ namespace ProtoBuf.Meta
                         ser = new UriDecorator(ser);
                     }
                     // Changed by Hantera, see HANTERA.md
-                    if (getSpecified is null && !IsRequired && GetStructShouldSerialize(MemberType) is { } shouldSerialize)
-                    {   // a struct is never null, so without this it would always be written, if only as an empty message;
-                        // note: "ShouldSerialize*" / "*Specified" on the declaring type, and "IsRequired", take precedence
+                    if (getSpecified is null && !IsRequired && GetTypeShouldSerialize(MemberType) is { } shouldSerialize)
+                    {   // note: anything on the member or its declaring type, and "IsRequired", take precedence
                         ser = new MemberSpecifiedDecorator(shouldSerialize, null, ser);
                     }
                 }
@@ -579,13 +578,29 @@ namespace ProtoBuf.Meta
         }
 
         /// <summary>
-        /// Finds the <c>bool ShouldSerialize()</c> method with which a struct decides whether a member that holds it is written
+        /// Finds what <see cref="ProtoShouldSerializeAttribute"/> names on the type of a member, if anything
         /// </summary>
-        private static MethodInfo GetStructShouldSerialize(Type type)
+        private static MethodInfo GetTypeShouldSerialize(Type type)
         {
-            if (!type.IsValueType) return null;
-            var method = Helpers.GetInstanceMethod(type, "ShouldSerialize", Type.EmptyTypes);
-            return method is not null && method.IsPublic && method.ReturnType == typeof(bool) ? method : null;
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            var attribute = (ProtoShouldSerializeAttribute)Attribute.GetCustomAttribute(type, typeof(ProtoShouldSerializeAttribute), true);
+            return attribute is null ? null : ResolveShouldSerialize(type, attribute.MemberName);
+        }
+
+        internal static MethodInfo ResolveShouldSerialize(Type type, string memberName)
+        {
+            const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public;
+            MethodInfo method = null;
+            if (!string.IsNullOrEmpty(memberName))
+            {
+                method = type.GetProperty(memberName, Flags, null, typeof(bool), Type.EmptyTypes, null)?.GetGetMethod()
+                    ?? type.GetMethod(memberName, Flags, null, Type.EmptyTypes, null);
+            }
+            if (method is null || method.ReturnType != typeof(bool) || method.IsGenericMethodDefinition)
+            {
+                throw new InvalidOperationException($"[ProtoShouldSerialize(\"{memberName}\")] needs a public bool property or parameterless method with that name on {type.NormalizeName()}");
+            }
+            return method;
         }
 
         private static WireType GetIntWireType(DataFormat format, int width)

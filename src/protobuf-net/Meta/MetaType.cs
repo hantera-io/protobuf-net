@@ -1274,10 +1274,16 @@ namespace ProtoBuf.Meta
                 vm.CompatibilityLevel = memberCompatibility;
                 vm.BackingMember = normalizedAttribute.BackingMember;
                 Type finalType = Type;
-                PropertyInfo prop = Helpers.GetProperty(finalType, member.Name + "Specified", true);
+                // Changed by Hantera, see HANTERA.md
+                attrib = GetAttribute(attribs, typeof(ProtoShouldSerializeAttribute).FullName);
+                PropertyInfo prop = attrib is null ? Helpers.GetProperty(finalType, member.Name + "Specified", true) : null;
                 MethodInfo getMethod = Helpers.GetGetMethod(prop, true, true);
                 if (getMethod is null || getMethod.IsStatic) prop = null;
-                if (prop is not null)
+                if (attrib is not null)
+                {
+                    vm.SetSpecified(ValueMember.ResolveShouldSerialize(finalType, ((ProtoShouldSerializeAttribute)attrib.Target).MemberName), null);
+                }
+                else if (prop is not null)
                 {
                     vm.SetSpecified(getMethod, Helpers.GetSetMethod(prop, true, true));
                 }

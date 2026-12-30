@@ -4,19 +4,19 @@ This is [protobuf-net](https://github.com/protobuf-net/protobuf-net) 3.4.68 with
 
 ## Changes
 
-- **`src/protobuf-net/Meta/ValueMember.cs`**: a struct with a `bool ShouldSerialize()` method decides whether members that hold it are written. Without it, a struct is always written, if only as an empty message. The data is still ordinary protobuf.
+- **`[ProtoShouldSerialize(name)]`** names a public bool property or parameterless method that decides whether something is written, on a member or on the type it holds. Without it, a struct is always written, if only as an empty message. The data is still ordinary protobuf. Changed files: `Meta/ValueMember.cs`, `Meta/MetaType.cs` and the new `ProtoShouldSerializeAttribute.cs` in `src/protobuf-net`.
 
 `protobuf-net.Core` is unchanged, so the package uses the official one.
 
 ## Branches
 
 - `main` follows the original project.
-- `struct-should-serialize` holds only the change, so it can be offered to the original project.
-- `hantera` adds the packaging.
+- `should-serialize-attribute` offers the change to the original project. There the attribute is in `protobuf-net.Core`, and the source generator supports it too.
+- `hantera` is what the package is built from.
 
 ## Moving to a newer version
 
-Rebase `struct-should-serialize` on the new release tag and `hantera` on that. Then change the version in `src/version.json`, the `protobuf-net.Core` version in `src/protobuf-net/protobuf-net.csproj` and this file.
+Rebase `hantera` on the new release tag. Then change the version in `src/version.json`, the `protobuf-net.Core` version in `src/protobuf-net/protobuf-net.csproj` and this file.
 
 ## Building the package
 
