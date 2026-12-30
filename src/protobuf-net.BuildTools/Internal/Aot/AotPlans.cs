@@ -262,7 +262,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
             ProtoMapPlan map = default, bool usesAccessor = false, int compatibilityLevel = 200,
             int declaredCompatibilityLevel = 200,
             bool isReadOnly = false, string? subSerializer = null, bool subSerializerIsScalar = false, bool subSerializerDynamic = false,
-            string? writeCondition = null, string? specifiedMember = null,
+            string? writeCondition = null, string? specifiedMember = null, string? typeWriteCondition = null,
             string? accessorField = null,
             ProtoDataFormat mapKeyFormat = ProtoDataFormat.Default,
             ProtoDataFormat mapValueFormat = ProtoDataFormat.Default,
@@ -276,6 +276,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
             AccessorField = accessorField;
             WriteCondition = writeCondition;
             SpecifiedMember = specifiedMember;
+            TypeWriteCondition = typeWriteCondition;
             SubSerializer = subSerializer;
             SubSerializerIsScalar = subSerializerIsScalar;
             SubSerializerDynamic = subSerializerDynamic;
@@ -471,6 +472,13 @@ namespace ProtoBuf.BuildTools.Internal.Aot
         public string? SpecifiedMember { get; }
 
         /// <summary>
+        /// The test from <c>[ProtoShouldSerialize]</c> on the member's <em>type</em>, as it follows the
+        /// value itself. Never set together with <see cref="WriteCondition"/>, which wins; unlike that
+        /// one, it does not replace the trivial-value guard.
+        /// </summary>
+        public string? TypeWriteCondition { get; }
+
+        /// <summary>
         /// The resolved compatibility level (200, 240 or 300), already through the
         /// <c>DataFormat.WellKnown</c> promotion. Only the BCL kinds consult it.
         /// </summary>
@@ -556,6 +564,7 @@ namespace ProtoBuf.BuildTools.Internal.Aot
                 && MapKeyFormat == other.MapKeyFormat && MapValueFormat == other.MapValueFormat
                 && DisableMap == other.DisableMap
                 && WriteCondition == other.WriteCondition && SpecifiedMember == other.SpecifiedMember
+                && TypeWriteCondition == other.TypeWriteCondition
                 && SchemaName == other.SchemaName;
 
         public override bool Equals(object? obj) => obj is ProtoMemberPlan other && Equals(other);

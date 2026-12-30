@@ -23,6 +23,7 @@ namespace ProtoBuf.BuildTools.Generators
         private const string ProtoPartialMemberAttributeName = "ProtoBuf.ProtoPartialMemberAttribute";
         private const string ProtoSurrogateAttributeName = "ProtoBuf.ProtoSurrogateAttribute";
         private const string ProtoSubTypeAttributeName = "ProtoBuf.ProtoSubTypeAttribute";
+        private const string ProtoShouldSerializeAttributeName = "ProtoBuf.ProtoShouldSerializeAttribute";
         private const string ProtoMapAttributeName = "ProtoBuf.ProtoMapAttribute";
         private const string NullWrappedValueAttributeName = "ProtoBuf.NullWrappedValueAttribute";
         private const string NullWrappedCollectionAttributeName = "ProtoBuf.NullWrappedCollectionAttribute";
@@ -1310,6 +1311,25 @@ namespace ProtoBuf.BuildTools.Generators
                     }
                 }
 
+                // on the member's type it only applies to a single value, and gives way to the above
+                string? typeWriteCondition = null;
+                if (writeCondition is null && !isRequired
+                    && shape.Map.Factory is null && shape.Repeated.Factory is null)
+                {
+                    var isNullableStruct = memberType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+                    var held = isNullableStruct ? ((INamedTypeSymbol)memberType).TypeArguments[0] : memberType;
+                    if (TryGetShouldSerialize(held, out var named, out var condition))
+                    {
+                        if (condition is null)
+                        {
+                            return Member(diagnostics, atMember, name, symbol.Name,
+                                $"is of a type with [ProtoShouldSerialize(\"{named}\")], which protobuf-net refuses too: it "
+                                + "needs a public bool property or parameterless method with that name");
+                        }
+                        typeWriteCondition = held.IsValueType && !isNullableStruct ? $".{condition}" : $"?.{condition} == true";
+                    }
+                }
+
                 if (shape.Map.Factory is not null)
                 {
                     // a map can reach a contract through its key *and* its value
@@ -1330,7 +1350,7 @@ namespace ProtoBuf.BuildTools.Generators
                     members.Add(new ProtoMemberPlan(fieldNumber.Value, symbol.Name, kind,
                         declaredTypeName: declaredTypeName, map: mapPlan,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, typeWriteCondition: typeWriteCondition, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
                 else if (kind == ProtoMemberKind.Message)
                 {
@@ -1378,7 +1398,7 @@ namespace ProtoBuf.BuildTools.Generators
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember,
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, typeWriteCondition: typeWriteCondition,
                         accessorField: accessorField, accessorReads: accessorReads, subSerializer: subSerializer, subSerializerIsScalar: subScalar, subSerializerDynamic: subDynamic, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
                 else
@@ -1394,7 +1414,7 @@ namespace ProtoBuf.BuildTools.Generators
                         repeated: shape.Repeated, elementTypeName: shape.ElementTypeName,
                         declaredTypeName: declaredTypeName,
                         isPacked: isPacked, overwriteList: overwriteList, wrappedValue: wrappedValue, wrappedValueGroup: wrappedValueGroup, wrappedCollection: wrappedCollection, wrappedCollectionGroup: wrappedCollectionGroup,
-                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
+                        dataFormat: dataFormat, isRequired: isRequired, usesAccessor: usesAccessor, compatibilityLevel: compatibilityLevel, declaredCompatibilityLevel: declaredCompatibilityLevel, isReadOnly: isReadOnly, writeCondition: writeCondition, specifiedMember: specifiedMember, typeWriteCondition: typeWriteCondition, accessorField: accessorField, accessorReads: accessorReads, mapKeyFormat: mapKeyFormat, mapValueFormat: mapValueFormat, disableMap: disableMap, schemaName: schemaName));
                 }
             }
 
@@ -1948,6 +1968,47 @@ namespace ProtoBuf.BuildTools.Generators
                 }
             }
             return fallback;
+        }
+
+        /// <summary>
+        /// What <c>[ProtoShouldSerialize]</c> names, if it is present, without a condition if that is
+        /// not usable. Must agree with <c>ValueMember.GetTypeShouldSerialize</c>.
+        /// </summary>
+        private static bool TryGetShouldSerialize(ITypeSymbol type, out string? memberName, out string? condition)
+        {
+            memberName = condition = null;
+            AttributeData? attribute = null;
+            // it is inherited, as attributes are by default
+            for (ITypeSymbol? from = type; from is not null && attribute is null; from = from.BaseType)
+            {
+                attribute = from.GetAttributes().FirstOrDefault(static x
+                    => x.AttributeClass?.ToDisplayString() == ProtoShouldSerializeAttributeName);
+            }
+            if (attribute is null) return false;
+
+            var name = attribute.ConstructorArguments.Length == 1
+                ? attribute.ConstructorArguments[0].Value as string : null;
+            memberName = name ?? "";
+            if (string.IsNullOrEmpty(name)) return true;
+
+            for (ITypeSymbol? from = type; from is not null; from = from.BaseType)
+            {
+                foreach (var symbol in from.GetMembers(name!))
+                {
+                    switch (symbol)
+                    {
+                        case IPropertySymbol { IsStatic: false, IsIndexer: false, GetMethod.DeclaredAccessibility: Accessibility.Public } property
+                            when property.Type.SpecialType == SpecialType.System_Boolean:
+                            condition = Escape(name!);
+                            return true;
+                        case IMethodSymbol { IsStatic: false, IsGenericMethod: false, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public } method
+                            when method.ReturnType.SpecialType == SpecialType.System_Boolean:
+                            condition = Escape(name!) + "()";
+                            return true;
+                    }
+                }
+            }
+            return true;
         }
 
         private static string AttributeName(AttributeData attribute)
@@ -2685,6 +2746,7 @@ namespace ProtoBuf.BuildTools.Generators
                 case XmlIgnoreAttributeName:
                 case NonSerializedAttributeName:
                 case ProtoMapAttributeName:
+                case ProtoShouldSerializeAttributeName:
                     return false;
             }
 

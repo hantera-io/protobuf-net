@@ -368,7 +368,7 @@ Broadly, the code-first surface: contracts and members (properties *and* fields)
 `[ProtoInclude]` (and `[ProtoSubType]`) including interface roots, enums, nullables, `[DefaultValue]`, `DataFormat` and
 `IsRequired`, collections (arrays, `List<T>`, sets, queues, stacks, the immutable and concurrent
 families), dictionaries and `[ProtoMap]`, `CompatibilityLevel` and the BCL types it governs,
-null-wrapping, extensible contracts, serialization callbacks, `ShouldSerialize`/`Specified`,
+null-wrapping, extensible contracts, serialization callbacks, `ShouldSerialize`/`Specified`/`[ProtoShouldSerialize]`,
 `ImplicitFields`, `[ProtoPartialMember]`/`[ProtoPartialIgnore]`, surrogates, hand-written serializers,
 auto-tuples, and closed generic contracts.
 

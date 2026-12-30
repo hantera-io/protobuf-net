@@ -543,6 +543,10 @@ namespace ProtoBuf.Meta
                     {
                         ser = new UriDecorator(ser);
                     }
+                    if (getSpecified is null && !IsRequired && GetTypeShouldSerialize(MemberType) is { } shouldSerialize)
+                    {   // note: "ShouldSerialize*" / "*Specified" on the declaring type, and "IsRequired", take precedence
+                        ser = new MemberSpecifiedDecorator(shouldSerialize, null, ser);
+                    }
                 }
                 if (member is not null)
                 {
@@ -570,6 +574,30 @@ namespace ProtoBuf.Meta
             {
                 model.ReleaseLock(opaqueToken);
             }
+        }
+
+        /// <summary>
+        /// Finds what <see cref="ProtoShouldSerializeAttribute"/> names on the type of a member, if anything
+        /// </summary>
+        private static MethodInfo GetTypeShouldSerialize(Type type)
+        {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            var attribute = (ProtoShouldSerializeAttribute)Attribute.GetCustomAttribute(type, typeof(ProtoShouldSerializeAttribute), true);
+            if (attribute is null) return null;
+
+            var memberName = attribute.MemberName;
+            const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public;
+            MethodInfo method = null;
+            if (!string.IsNullOrEmpty(memberName))
+            {
+                method = type.GetProperty(memberName, Flags, null, typeof(bool), Type.EmptyTypes, null)?.GetGetMethod()
+                    ?? type.GetMethod(memberName, Flags, null, Type.EmptyTypes, null);
+            }
+            if (method is null || method.ReturnType != typeof(bool) || method.IsGenericMethodDefinition)
+            {
+                throw new InvalidOperationException($"[ProtoShouldSerialize(\"{memberName}\")] needs a public bool property or parameterless method with that name on {type.NormalizeName()}");
+            }
+            return method;
         }
 
         private static WireType GetIntWireType(DataFormat format, int width)

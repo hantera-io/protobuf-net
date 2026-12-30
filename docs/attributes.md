@@ -165,6 +165,23 @@ A member holding its default value (`0`, `false`, `null`, etc) is not written. B
 - a property `bool {Name}Specified` decides whether `{Name}` is written - even when it is the default value. Mark it
   `[XmlIgnore]` (or similar) so that it isn't itself picked up as a member by other serializers.
 
+A type can also decide for itself: `[ProtoShouldSerialize(name)]` on a struct or class names one of its own public `bool`
+properties or parameterless methods, which then decides wherever a single member holds a value of that type. This suits
+optional-style structs in particular: a struct is never `null`, so it is otherwise always written, if only as an empty
+message.
+
+```c#
+[ProtoContract, ProtoShouldSerialize(nameof(HasValue))]
+public struct Optional<T>
+{
+    [ProtoMember(1)] public bool HasValue { get; set; }
+    [ProtoMember(2)] public T Value { get; set; }
+}
+```
+
+The conventions above take precedence, as does `IsRequired`, and elements of a collection are always written.
+Reading is not affected: a value that wasn't written is missing, so a class or `Nullable<T>` reads back as `null`.
+
 `Nullable<T>` members are written when they have a value - including a value of zero. For more on null and empty,
 see [Handling `null` values/collections](https://docs.protobuf-net.dev/nullwrappers).
 

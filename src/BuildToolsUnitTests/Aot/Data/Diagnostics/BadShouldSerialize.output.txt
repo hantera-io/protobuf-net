@@ -1,0 +1,5 @@
+Generator produced 2 diagnostics:
+Warning PBN3001 Aot/Data/Diagnostics/BadShouldSerialize.input.cs L21 C37
+Contract 'AotFixtures.BadShouldSerialize.HoldsMissing' is omitted from the AOT model: member 'Value' is of a type with [ProtoShouldSerialize("Missing")], which protobuf-net refuses too: it needs a public bool property or parameterless method with that name.
+Warning PBN3001 Aot/Data/Diagnostics/BadShouldSerialize.input.cs L27 C37
+Contract 'AotFixtures.BadShouldSerialize.HoldsNotBool' is omitted from the AOT model: member 'Value' is of a type with [ProtoShouldSerialize("Value")], which protobuf-net refuses too: it needs a public bool property or parameterless method with that name.
