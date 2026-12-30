@@ -4,7 +4,7 @@ This is [protobuf-net](https://github.com/protobuf-net/protobuf-net) 3.4.68 with
 
 ## Changes
 
-- **`[ProtoShouldSerialize(name)]`** names a public bool property or parameterless method that decides whether something is written, on a member or on the type it holds. Without it, a struct is always written, if only as an empty message. The data is still ordinary protobuf. Changed files: `Meta/ValueMember.cs`, `Meta/MetaType.cs` and the new `ProtoShouldSerializeAttribute.cs` in `src/protobuf-net`.
+- **`[ProtoShouldSerialize(name)]`** on a struct or class names one of its public bool properties or parameterless methods, which decides whether a member that holds the type is written. Without it, a struct is always written, if only as an empty message. The data is still ordinary protobuf. Changed files: `Meta/ValueMember.cs` and the new `ProtoShouldSerializeAttribute.cs` in `src/protobuf-net`.
 
 `protobuf-net.Core` is unchanged, so the package uses the official one.
 

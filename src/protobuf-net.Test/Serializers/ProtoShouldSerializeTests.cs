@@ -56,23 +56,6 @@ namespace ProtoBuf.Test.Serializers
         }
 
         [ProtoContract]
-        public class MemberContract
-        {
-            [ProtoMember(1), ProtoShouldSerialize(nameof(WriteNumber))]
-            public Optional<int> Number { get; set; }
-
-            // the attribute wins over the naming convention
-            [ProtoMember(2), ProtoShouldSerialize(nameof(WriteCount))]
-            public int Count { get; set; }
-
-            public bool ShouldSerializeCount() => false;
-
-            public bool WriteNumber { get; set; }
-
-            public bool WriteCount() => Count >= 0;
-        }
-
-        [ProtoContract]
         public class ConventionContract
         {
             [ProtoMember(1)]
@@ -112,17 +95,24 @@ namespace ProtoBuf.Test.Serializers
         }
 
         [ProtoContract]
-        public class InvalidTypeContract
+        public class MissingContract
         {
             [ProtoMember(1)]
             public Invalid Value { get; set; }
         }
 
-        [ProtoContract]
-        public class InvalidMemberContract
+        [ProtoContract, ProtoShouldSerialize(nameof(Value))]
+        public struct NotBool
         {
-            [ProtoMember(1), ProtoShouldSerialize(nameof(Value))]
+            [ProtoMember(1)]
             public int Value { get; set; }
+        }
+
+        [ProtoContract]
+        public class NotBoolContract
+        {
+            [ProtoMember(1)]
+            public NotBool Value { get; set; }
         }
 
         private static void ForEachModel(Type type, Action<TypeModel> test)
@@ -190,15 +180,7 @@ namespace ProtoBuf.Test.Serializers
             => ForEachModel(typeof(Contract), model => Assert.Equal("32-00", Write(model, new Contract { Many = new List<Optional<int>> { default } })));
 
         [Fact]
-        public void MemberAttributeTakesPrecedence()
-            => ForEachModel(typeof(MemberContract), model =>
-            {
-                Assert.Equal("10-00", Write(model, new MemberContract { Number = new Optional<int>(1) }));
-                Assert.Equal("0A-00", Write(model, new MemberContract { WriteNumber = true, Count = -1 }));
-            });
-
-        [Fact]
-        public void MemberConventionTakesPrecedenceOverType()
+        public void MemberConventionTakesPrecedence()
             => ForEachModel(typeof(ConventionContract), model => Assert.Equal("0A-00", Write(model, new ConventionContract())));
 
         [Fact]
@@ -210,8 +192,8 @@ namespace ProtoBuf.Test.Serializers
             => ForEachModel(typeof(PlainContract), model => Assert.Equal("0A-00", Write(model, new PlainContract())));
 
         [Theory]
-        [InlineData(typeof(InvalidTypeContract), "Missing")]
-        [InlineData(typeof(InvalidMemberContract), "Value")]
+        [InlineData(typeof(MissingContract), "Missing")]
+        [InlineData(typeof(NotBoolContract), "Value")]
         public void InvalidNamesAreReported(Type type, string memberName)
         {
             var ex = Assert.Throws<InvalidOperationException>(() =>

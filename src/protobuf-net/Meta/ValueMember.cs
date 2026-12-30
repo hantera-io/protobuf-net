@@ -545,7 +545,7 @@ namespace ProtoBuf.Meta
                     }
                     // Changed by Hantera, see HANTERA.md
                     if (getSpecified is null && !IsRequired && GetTypeShouldSerialize(MemberType) is { } shouldSerialize)
-                    {   // note: anything on the member or its declaring type, and "IsRequired", take precedence
+                    {   // note: "ShouldSerialize*" / "*Specified" on the declaring type, and "IsRequired", take precedence
                         ser = new MemberSpecifiedDecorator(shouldSerialize, null, ser);
                     }
                 }
@@ -584,11 +584,9 @@ namespace ProtoBuf.Meta
         {
             type = Nullable.GetUnderlyingType(type) ?? type;
             var attribute = (ProtoShouldSerializeAttribute)Attribute.GetCustomAttribute(type, typeof(ProtoShouldSerializeAttribute), true);
-            return attribute is null ? null : ResolveShouldSerialize(type, attribute.MemberName);
-        }
+            if (attribute is null) return null;
 
-        internal static MethodInfo ResolveShouldSerialize(Type type, string memberName)
-        {
+            var memberName = attribute.MemberName;
             const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public;
             MethodInfo method = null;
             if (!string.IsNullOrEmpty(memberName))
